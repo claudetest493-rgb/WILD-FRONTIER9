@@ -489,9 +489,9 @@ int main(int, char**) {
                         const float placeZ=camera.z-std::cos(camera.yaw)*3.5F;
                         survival.wood-=4;
                         survival.woodenWalls.push_back({placeX,placeZ,camera.yaw});
-                        std::cout << "Built a wooden wall.\\n";
+                        std::cout << "Built a wooden wall.\n";
                     } else {
-                        std::cout << "Wooden wall recipe: 4 wood.\\n";
+                        std::cout << "Wooden wall recipe: 4 wood.\n";
                     }
                 }
                 if (event.key.keysym.sym==SDLK_e) collectNearby(camera,survival);
