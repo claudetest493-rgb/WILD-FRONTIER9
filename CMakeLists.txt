@@ -22,6 +22,11 @@ endif()
 add_executable(wild_frontier src/main.cpp)
 target_link_libraries(wild_frontier PRIVATE ${WF_SDL_TARGET} OpenGL::GL)
 
+# SDL2's Windows entry-point shim is provided as a separate target by vcpkg.
+if(TARGET SDL2::SDL2main)
+    target_link_libraries(wild_frontier PRIVATE SDL2::SDL2main)
+endif()
+
 if(MSVC)
     target_compile_options(wild_frontier PRIVATE /W4 /permissive-)
 else()
