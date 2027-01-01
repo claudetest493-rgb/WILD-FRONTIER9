@@ -24,6 +24,7 @@ struct Camera {
 };
 
 struct Campfire { float x; float z; float age = 0.0F; };
+struct WoodenWall { float x; float z; float yaw; };
 
 struct Survival {
     float health = 100.0F;
@@ -34,6 +35,7 @@ struct Survival {
     int stone = 0;
     int campfires = 0;
     std::vector<Campfire> fireSites;
+    std::vector<WoodenWall> woodenWalls;
 };
 
 float distanceXZ(float ax, float az, float bx, float bz) {
@@ -175,7 +177,7 @@ bool saveGame(const Camera& camera, Season season, const Survival& survival,
               const Wildlife& animal) {
     std::ofstream file("wild_frontier9.sav",std::ios::trunc);
     if (!file) return false;
-    file << "WF9_SAVE_1\n";
+    file << "WF9_SAVE_2\n";
     file << camera.x << ' ' << camera.y << ' ' << camera.z << ' '
          << camera.yaw << ' ' << camera.pitch << '\n';
     file << static_cast<int>(season) << ' ' << survival.health << ' '
@@ -185,6 +187,9 @@ bool saveGame(const Camera& camera, Season season, const Survival& survival,
     file << survival.fireSites.size() << '\n';
     for (const Campfire& fire : survival.fireSites)
         file << fire.x << ' ' << fire.z << ' ' << fire.age << '\n';
+    file << survival.woodenWalls.size() << '\n';
+    for (const WoodenWall& wall : survival.woodenWalls)
+        file << wall.x << ' ' << wall.z << ' ' << wall.yaw << '\n';
     file << animal.x << ' ' << animal.z << ' ' << animal.direction << ' '
          << animal.timer << '\n';
     return static_cast<bool>(file);
@@ -194,7 +199,7 @@ bool loadGame(Camera& camera, Season& season, Survival& survival,
               Wildlife& animal) {
     std::ifstream file("wild_frontier9.sav");
     std::string signature;
-    if (!(file >> signature) || signature != "WF9_SAVE_1") return false;
+    if (!(file >> signature) || signature != "WF9_SAVE_2") return false;
 
     Camera loadedCamera;
     Survival loadedSurvival;
@@ -230,6 +235,17 @@ bool loadGame(Camera& camera, Season& season, Survival& survival,
             !std::isfinite(fire.age))
             return false;
         loadedSurvival.fireSites.push_back(fire);
+    }
+    std::size_t wallCount = 0;
+    if (!(file >> wallCount) || wallCount > 1000) return false;
+    loadedSurvival.woodenWalls.reserve(wallCount);
+    for (std::size_t i=0; i<wallCount; ++i) {
+        WoodenWall wall{};
+        if (!(file >> wall.x >> wall.z >> wall.yaw) ||
+            !std::isfinite(wall.x) || !std::isfinite(wall.z) ||
+            !std::isfinite(wall.yaw))
+            return false;
+        loadedSurvival.woodenWalls.push_back(wall);
     }
     if (!(file >> loadedAnimal.x >> loadedAnimal.z
           >> loadedAnimal.direction >> loadedAnimal.timer))
@@ -294,6 +310,19 @@ void drawCampfire(const Campfire& fire, float elapsed) {
     glEnd();
 }
 
+void drawWoodenWall(const WoodenWall& wall) {
+    glPushMatrix();
+    glTranslatef(wall.x,0.0F,wall.z);
+    glRotatef(wall.yaw*180.0F/kPi,0.0F,1.0F,0.0F);
+    color(0.38F,0.23F,0.12F);
+    for (int row=0; row<5; ++row)
+        box(0.0F,0.22F+row*0.46F,0.0F,3.4F,0.40F,0.22F);
+    color(0.24F,0.15F,0.09F);
+    box(-1.62F,0.0F,0.0F,0.18F,2.55F,0.32F);
+    box(1.62F,0.0F,0.0F,0.18F,2.55F,0.32F);
+    glPopMatrix();
+}
+
 void world(Season season, const Wildlife& animal, const Survival& survival) {
     if (season==Season::Winter) color(0.68F,0.72F,0.68F);
     else if (season==Season::Autumn) color(0.35F,0.30F,0.16F);
@@ -347,6 +376,7 @@ void world(Season season, const Wildlife& animal, const Survival& survival) {
     fallenLog(23.0F,10.0F,4.5F);
     deer(animal.x,animal.z);
     for (const Campfire& fire : survival.fireSites) drawCampfire(fire,survival.elapsed);
+    for (const WoodenWall& wall : survival.woodenWalls) drawWoodenWall(wall);
     cabin();
 }
 
@@ -453,6 +483,17 @@ int main(int, char**) {
                         ? "Game loaded.\n"
                         : "No valid save found.\n");
                 }
+                if (event.key.keysym.sym==SDLK_b) {
+                    if (survival.wood>=4) {
+                        const float placeX=camera.x+std::sin(camera.yaw)*3.5F;
+                        const float placeZ=camera.z-std::cos(camera.yaw)*3.5F;
+                        survival.wood-=4;
+                        survival.woodenWalls.push_back({placeX,placeZ,camera.yaw});
+                        std::cout << "Built a wooden wall.\\n";
+                    } else {
+                        std::cout << "Wooden wall recipe: 4 wood.\\n";
+                    }
+                }
                 if (event.key.keysym.sym==SDLK_e) collectNearby(camera,survival);
                 if (event.key.keysym.sym==SDLK_r) {
                     if (camera.x>-22.0F && camera.x<22.0F && camera.z>-36.0F && camera.z<-13.0F) {
@@ -540,7 +581,7 @@ int main(int, char**) {
             " Stone "+std::to_string(survival.stone)+
             " Fire "+std::to_string(survival.campfires)+
             " | Day "+std::to_string(1+dayMinutes/24)+
-            " | E gather C craft | F5 save F9 load | WASD move";
+            " | E gather C craft | B build wall (4 wood) | F5 save F9 load | WASD move";
         SDL_SetWindowTitle(window,title.c_str());
         SDL_GL_SwapWindow(window);
     }
