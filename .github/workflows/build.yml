@@ -52,3 +52,22 @@ jobs:
         shell: pwsh
       - name: Build
         run: cmake --build build --config Release --parallel 2
+      - name: Package Windows executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item build/Release/wild_frontier.exe package/
+          Copy-Item vcpkg/installed/x64-windows/bin/SDL2.dll package/
+          @(
+            "WILD-FRONTIER9 Windows build",
+            "Run wild_frontier.exe from this folder.",
+            "Keep SDL2.dll beside the executable."
+          ) | Set-Content package/README.txt
+          Compress-Archive -Path package/* -DestinationPath WILD-FRONTIER9-Windows-x64.zip
+      - name: Upload Windows EXE package
+        uses: actions/upload-artifact@v4
+        with:
+          name: WILD-FRONTIER9-Windows-x64
+          path: WILD-FRONTIER9-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
