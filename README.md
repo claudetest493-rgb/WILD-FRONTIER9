@@ -65,3 +65,15 @@ Run the generated `wild_frontier` executable from the build output directory.
 ## License
 
 No license has been selected yet. All rights to the project remain with its owner unless a license is added.
+
+
+## Survival prototype controls
+
+- `WASD`: move; mouse: look around.
+- `E`: gather one wood near a tree or one stone near a boulder.
+- `F`: forage near a berry shrub to restore hunger.
+- `R`: refill water while standing at the lake.
+- `C`: craft a campfire using 3 wood and 2 stone.
+- `1`-`4`: switch seasons; `Esc`: quit.
+
+Health, hunger, thirst, gathered resources, and crafted campfires are shown in the window title. Hunger and thirst decrease over time; health begins to decrease if either reaches zero. This is an early gameplay-system prototype, not the final survival game.
