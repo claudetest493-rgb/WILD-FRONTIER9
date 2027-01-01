@@ -305,6 +305,28 @@ int main(int, char**) {
                 if (event.key.keysym.sym==SDLK_LEFT) camera.yaw-=0.08F;
                 if (event.key.keysym.sym==SDLK_RIGHT) camera.yaw+=0.08F;
                 if (event.key.keysym.sym==SDLK_e) collectNearby(camera,survival);
+                if (event.key.keysym.sym==SDLK_r) {
+                    if (camera.x>-22.0F && camera.x<22.0F && camera.z>-36.0F && camera.z<-13.0F) {
+                        survival.thirst=std::min(100.0F,survival.thirst+35.0F);
+                        std::cout << "Fresh water collected.\\n";
+                    } else {
+                        std::cout << "Find the lake to refill your water.\\n";
+                    }
+                }
+                if (event.key.keysym.sym==SDLK_f) {
+                    bool nearFood=false;
+                    for (int i=0;i<18;++i) {
+                        const float x=-28.0F+(i%9)*7.0F;
+                        const float z=18.0F-(i/9)*13.0F;
+                        if (distanceXZ(camera.x,camera.z,x,z)<4.0F) nearFood=true;
+                    }
+                    if (nearFood) {
+                        survival.hunger=std::min(100.0F,survival.hunger+25.0F);
+                        std::cout << "Foraged forest berries.\\n";
+                    } else {
+                        std::cout << "Search near a berry shrub to forage.\\n";
+                    }
+                }
                 if (event.key.keysym.sym==SDLK_c) {
                     if (survival.wood>=3 && survival.stone>=2) {
                         survival.wood-=3;
