@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -41,6 +42,7 @@ float distanceXZ(float ax, float az, float bx, float bz) {
 }
 
 enum class Season { Spring, Summer, Autumn, Winter };
+
 
 void setPerspective(float fov, float aspect, float nearClip, float farClip) {
     const float top = nearClip * std::tan(fov * kPi / 360.0F);
@@ -168,6 +170,83 @@ struct Wildlife {
     float timer = 0.0F;
 };
 
+bool saveGame(const Camera& camera, Season season, const Survival& survival,
+              const Wildlife& animal) {
+    std::ofstream file("wild_frontier9.sav",std::ios::trunc);
+    if (!file) return false;
+    file << "WF9_SAVE_1\n";
+    file << camera.x << ' ' << camera.y << ' ' << camera.z << ' '
+         << camera.yaw << ' ' << camera.pitch << '\n';
+    file << static_cast<int>(season) << ' ' << survival.health << ' '
+         << survival.hunger << ' ' << survival.thirst << ' '
+         << survival.elapsed << ' ' << survival.wood << ' '
+         << survival.stone << '\n';
+    file << survival.fireSites.size() << '\n';
+    for (const Campfire& fire : survival.fireSites)
+        file << fire.x << ' ' << fire.z << ' ' << fire.age << '\n';
+    file << animal.x << ' ' << animal.z << ' ' << animal.direction << ' '
+         << animal.timer << '\n';
+    return static_cast<bool>(file);
+}
+
+bool loadGame(Camera& camera, Season& season, Survival& survival,
+              Wildlife& animal) {
+    std::ifstream file("wild_frontier9.sav");
+    std::string signature;
+    if (!(file >> signature) || signature != "WF9_SAVE_1") return false;
+
+    Camera loadedCamera;
+    Survival loadedSurvival;
+    Wildlife loadedAnimal;
+    int seasonValue = 0;
+    std::size_t fireCount = 0;
+    if (!(file >> loadedCamera.x >> loadedCamera.y >> loadedCamera.z
+          >> loadedCamera.yaw >> loadedCamera.pitch
+          >> seasonValue >> loadedSurvival.health >> loadedSurvival.hunger
+          >> loadedSurvival.thirst >> loadedSurvival.elapsed
+          >> loadedSurvival.wood >> loadedSurvival.stone >> fireCount))
+        return false;
+    if (seasonValue < 0 || seasonValue > 3 || fireCount > 500) return false;
+    if (!std::isfinite(loadedCamera.x) || !std::isfinite(loadedCamera.y) ||
+        !std::isfinite(loadedCamera.z) || !std::isfinite(loadedCamera.yaw) ||
+        !std::isfinite(loadedCamera.pitch) ||
+        !std::isfinite(loadedSurvival.health) ||
+        !std::isfinite(loadedSurvival.hunger) ||
+        !std::isfinite(loadedSurvival.thirst) ||
+        !std::isfinite(loadedSurvival.elapsed))
+        return false;
+    if (loadedSurvival.health < 0.0F || loadedSurvival.health > 100.0F ||
+        loadedSurvival.hunger < 0.0F || loadedSurvival.hunger > 100.0F ||
+        loadedSurvival.thirst < 0.0F || loadedSurvival.thirst > 100.0F ||
+        loadedSurvival.wood < 0 || loadedSurvival.stone < 0)
+        return false;
+
+    loadedSurvival.fireSites.reserve(fireCount);
+    for (std::size_t i=0; i<fireCount; ++i) {
+        Campfire fire{};
+        if (!(file >> fire.x >> fire.z >> fire.age) ||
+            !std::isfinite(fire.x) || !std::isfinite(fire.z) ||
+            !std::isfinite(fire.age))
+            return false;
+        loadedSurvival.fireSites.push_back(fire);
+    }
+    if (!(file >> loadedAnimal.x >> loadedAnimal.z
+          >> loadedAnimal.direction >> loadedAnimal.timer))
+        return false;
+    if (!std::isfinite(loadedAnimal.x) || !std::isfinite(loadedAnimal.z) ||
+        !std::isfinite(loadedAnimal.direction) ||
+        !std::isfinite(loadedAnimal.timer))
+        return false;
+
+    loadedSurvival.campfires = static_cast<int>(fireCount);
+    camera = loadedCamera;
+    season = static_cast<Season>(seasonValue);
+    survival = std::move(loadedSurvival);
+    animal = loadedAnimal;
+    return true;
+}
+
+
 void updateWildlife(Wildlife& animal, const Camera& player, float dt) {
     animal.timer -= dt;
     const float dx = animal.x - player.x;
@@ -288,12 +367,12 @@ void collectNearby(const Camera& camera, Survival& survival) {
     const float nearestRock=*std::min_element(std::begin(rockDistances),std::end(rockDistances));
     if (nearestTree < 3.4F && nearestTree <= nearestRock) {
         ++survival.wood;
-        std::cout << "Collected wood. Total: " << survival.wood << '\\n';
+        std::cout << "Collected wood. Total: " << survival.wood << '\n';
     } else if (nearestRock < 3.8F) {
         ++survival.stone;
-        std::cout << "Collected stone. Total: " << survival.stone << '\\n';
+        std::cout << "Collected stone. Total: " << survival.stone << '\n';
     } else {
-        std::cout << "Move closer to a tree or rock to gather resources.\\n";
+        std::cout << "Move closer to a tree or rock to gather resources.\n";
     }
 }
 
@@ -310,7 +389,7 @@ const char* seasonName(Season s) {
 
 int main(int, char**) {
     if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS|SDL_INIT_TIMER)!=0) {
-        std::cerr << "SDL_Init failed: " << SDL_GetError() << '\\n';
+        std::cerr << "SDL_Init failed: " << SDL_GetError() << '\n';
         return 1;
     }
 
@@ -325,13 +404,13 @@ int main(int, char**) {
         SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI
     );
     if (!window) {
-        std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << '\\n';
+        std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << '\n';
         SDL_Quit(); return 1;
     }
 
     SDL_GLContext context=SDL_GL_CreateContext(window);
     if (!context) {
-        std::cerr << "SDL_GL_CreateContext failed: " << SDL_GetError() << '\\n';
+        std::cerr << "SDL_GL_CreateContext failed: " << SDL_GetError() << '\n';
         SDL_DestroyWindow(window); SDL_Quit(); return 1;
     }
     SDL_GL_SetSwapInterval(1);
@@ -363,13 +442,23 @@ int main(int, char**) {
                 if (event.key.keysym.sym==SDLK_4) season=Season::Winter;
                 if (event.key.keysym.sym==SDLK_LEFT) camera.yaw-=0.08F;
                 if (event.key.keysym.sym==SDLK_RIGHT) camera.yaw+=0.08F;
+                if (event.key.keysym.sym==SDLK_F5) {
+                    std::cout << (saveGame(camera,season,survival,deerAnimal)
+                        ? "Game saved to wild_frontier9.sav.\\n"
+                        : "Could not save game.\\n");
+                }
+                if (event.key.keysym.sym==SDLK_F9) {
+                    std::cout << (loadGame(camera,season,survival,deerAnimal)
+                        ? "Game loaded.\\n"
+                        : "No valid save found.\\n");
+                }
                 if (event.key.keysym.sym==SDLK_e) collectNearby(camera,survival);
                 if (event.key.keysym.sym==SDLK_r) {
                     if (camera.x>-22.0F && camera.x<22.0F && camera.z>-36.0F && camera.z<-13.0F) {
                         survival.thirst=std::min(100.0F,survival.thirst+35.0F);
-                        std::cout << "Fresh water collected.\\n";
+                        std::cout << "Fresh water collected.\n";
                     } else {
-                        std::cout << "Find the lake to refill your water.\\n";
+                        std::cout << "Find the lake to refill your water.\n";
                     }
                 }
                 if (event.key.keysym.sym==SDLK_f) {
@@ -381,9 +470,9 @@ int main(int, char**) {
                     }
                     if (nearFood) {
                         survival.hunger=std::min(100.0F,survival.hunger+25.0F);
-                        std::cout << "Foraged forest berries.\\n";
+                        std::cout << "Foraged forest berries.\n";
                     } else {
-                        std::cout << "Search near a berry shrub to forage.\\n";
+                        std::cout << "Search near a berry shrub to forage.\n";
                     }
                 }
                 if (event.key.keysym.sym==SDLK_c) {
@@ -392,9 +481,9 @@ int main(int, char**) {
                         survival.stone-=2;
                         ++survival.campfires;
                         survival.fireSites.push_back({camera.x,camera.z,0.0F});
-                        std::cout << "Crafted a campfire. Campfires: " << survival.campfires << '\\n';
+                        std::cout << "Crafted a campfire. Campfires: " << survival.campfires << '\n';
                     } else {
-                        std::cout << "Campfire recipe: 3 wood + 2 stone.\\n";
+                        std::cout << "Campfire recipe: 3 wood + 2 stone.\n";
                     }
                 }
             }
@@ -450,7 +539,7 @@ int main(int, char**) {
             " Stone "+std::to_string(survival.stone)+
             " Fire "+std::to_string(survival.campfires)+
             " | Day "+std::to_string(1+dayMinutes/24)+
-            " | E gather C craft | WASD move";
+            " | E gather C craft | F5 save F9 load | WASD move";
         SDL_SetWindowTitle(window,title.c_str());
         SDL_GL_SwapWindow(window);
     }
