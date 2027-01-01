@@ -42,7 +42,7 @@ jobs:
         run: '& "$env:GITHUB_WORKSPACE/vcpkg/bootstrap-vcpkg.bat" -disableMetrics'
         shell: pwsh
       - name: Install SDL2
-        run: '& "$env:GITHUB_WORKSPACE/vcpkg/vcpkg.exe" install sdl2:x64-windows'
+        run: '& "$env:GITHUB_WORKSPACE/vcpkg/vcpkg.exe" install'
         shell: pwsh
       - name: Configure
         run: >-
