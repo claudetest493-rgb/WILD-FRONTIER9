@@ -313,6 +313,7 @@ int main(int, char**) {
     Camera camera;
     Season season=Season::Summer;
     Survival survival;
+    Wildlife deerAnimal;
     bool running=true;
     Uint64 last=SDL_GetTicks64();
 
