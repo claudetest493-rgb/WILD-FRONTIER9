@@ -71,7 +71,7 @@ No license has been selected yet. All rights to the project remain with its owne
 
 - `WASD`: move; mouse: look around; hold `Shift` while moving to sprint.
 - `E`: gather one wood near a tree or one stone near a boulder.
-- `F`: forage near a berry shrub to restore hunger.
+- `F`: collect one berry portion near a berry shrub; `G`: eat one portion to restore hunger.
 - `R`: refill water while standing at the lake.
 - `C`: craft a campfire using 3 wood and 2 stone.
 - `B`: build a wooden wall in front of you using 4 wood.
@@ -102,3 +102,11 @@ These systems are gameplay prototypes and still need in-game testing and balanci
 - Sprinting drains stamina; stopping the sprint restores stamina over time.
 - Stamina is displayed with the other survival values and is saved in version 3 save files.
 - Existing version 2 saves remain loadable.
+
+
+### Berry inventory
+
+- Forage at a nearby berry shrub with **F** to add one portion to the carried berry inventory.
+- Press **G** to eat one stored portion and restore hunger.
+- The berry count appears in the game window title and is saved with the game.
+- Save format version 4 stores berries and remains compatible with version 2 and version 3 saves.
