@@ -372,7 +372,8 @@ int main(int, char**) {
         const Uint64 now=SDL_GetTicks64();
         const float dt=std::min(static_cast<float>(now-last)/1000.0F,0.05F);
         last=now;
-        survival.elapsed += dt;\n        updateWildlife(deerAnimal,camera,dt);
+        survival.elapsed += dt;
+        updateWildlife(deerAnimal,camera,dt);
         survival.hunger = std::max(0.0F,survival.hunger-dt*0.035F);
         survival.thirst = std::max(0.0F,survival.thirst-dt*0.055F);
         if (survival.hunger<=0.0F || survival.thirst<=0.0F)
