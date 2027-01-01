@@ -69,7 +69,7 @@ No license has been selected yet. All rights to the project remain with its owne
 
 ## Survival prototype controls
 
-- `WASD`: move; mouse: look around.
+- `WASD`: move; mouse: look around; hold `Shift` while moving to sprint.
 - `E`: gather one wood near a tree or one stone near a boulder.
 - `F`: forage near a berry shrub to restore hunger.
 - `R`: refill water while standing at the lake.
@@ -92,5 +92,13 @@ These systems are gameplay prototypes and still need in-game testing and balanci
 ### Save and load
 
 - Press `F5` to save the current position, season, survival stats, resources, placed campfires and deer state to `wild_frontier9.sav` in the game's working directory.
-- Press `F9` to load that save. Invalid or incomplete save files are rejected without replacing the current run.
+- Press `F9` to load that save. Invalid or incomplete save files are rejected without replacing the current run. Save format version 3 also stores stamina and remains compatible with version 2 saves.
 - Placed wooden walls are included in the save.
+
+
+### Stamina and sprinting
+
+- Hold **Left Shift** or **Right Shift** while moving to sprint faster.
+- Sprinting drains stamina; stopping the sprint restores stamina over time.
+- Stamina is displayed with the other survival values and is saved in version 3 save files.
+- Existing version 2 saves remain loadable.
