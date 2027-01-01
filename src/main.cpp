@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace {
 constexpr int kStartWidth = 1280;
@@ -444,13 +445,13 @@ int main(int, char**) {
                 if (event.key.keysym.sym==SDLK_RIGHT) camera.yaw+=0.08F;
                 if (event.key.keysym.sym==SDLK_F5) {
                     std::cout << (saveGame(camera,season,survival,deerAnimal)
-                        ? "Game saved to wild_frontier9.sav.\\n"
-                        : "Could not save game.\\n");
+                        ? "Game saved to wild_frontier9.sav.\n"
+                        : "Could not save game.\n");
                 }
                 if (event.key.keysym.sym==SDLK_F9) {
                     std::cout << (loadGame(camera,season,survival,deerAnimal)
-                        ? "Game loaded.\\n"
-                        : "No valid save found.\\n");
+                        ? "Game loaded.\n"
+                        : "No valid save found.\n");
                 }
                 if (event.key.keysym.sym==SDLK_e) collectNearby(camera,survival);
                 if (event.key.keysym.sym==SDLK_r) {
