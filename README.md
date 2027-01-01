@@ -138,6 +138,10 @@ These systems are gameplay prototypes and still need in-game testing and balanci
 - After a successful Windows build, download the **WILD-FRONTIER9-Windows-x64** artifact from the repository's Actions run.
 - The package is a CI artifact, not a published installer. It is only available after the Windows job completes successfully.
 
+## Windows executable package
+
+The Windows workflow builds `wild_frontier.exe`, places the SDL2 runtime DLL beside it, and uploads `WILD-FRONTIER9-Windows-x64.zip` as a GitHub Actions artifact when the Windows job succeeds. Download it from the successful workflow run's **Artifacts** section. This is a portable build package, not an installer.
+
 ## Android APK status
 
 Android packaging is not enabled yet. The current renderer uses legacy desktop OpenGL immediate-mode calls (`glBegin/glEnd`, fixed-function matrices and lighting assumptions), which are not available in Android OpenGL ES 2.0. A real Android build requires porting the renderer to an OpenGL ES 2.0 shader/vertex-buffer pipeline and adding SDL2 Android activity/build configuration. An APK will only be published after that port compiles and is tested on Android.
