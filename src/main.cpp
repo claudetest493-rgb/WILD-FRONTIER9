@@ -362,19 +362,37 @@ void world(Season season, const Wildlife& animal, const Survival& survival, floa
 
     for (int i=0;i<11;++i) mountain(-60.0F+i*12.0F,-65.0F,13.0F,18.0F+(i%4)*4.0F);
 
-    // Lake surface
+    // Tessellated lake surface with subtle animated wind ripples.
     color(0.10F,0.34F,0.45F);
-    glBegin(GL_QUADS);
-    glVertex3f(-20,0.04F,-34); glVertex3f(20,0.04F,-34);
-    glVertex3f(20,0.04F,-15); glVertex3f(-20,0.04F,-15);
-    glEnd();
+    for (int row=0;row<12;++row) {
+        const float z0=-34.0F+row*1.6F, z1=z0+1.6F;
+        glBegin(GL_QUAD_STRIP);
+        for (int col=0;col<=20;++col) {
+            const float x=-20.0F+col*2.0F;
+            const float wave0=0.04F+0.045F*std::sin(x*0.32F+elapsed*1.8F+z0*0.21F);
+            const float wave1=0.04F+0.045F*std::sin(x*0.32F+elapsed*1.8F+z1*0.21F);
+            glVertex3f(x,wave0,z0);
+            glVertex3f(x,wave1,z1);
+        }
+        glEnd();
+    }
 
-    // A narrow stream joining the lake.
+    // A narrow stream joining the lake, animated with traveling ripples.
     color(0.13F,0.38F,0.48F);
-    glBegin(GL_QUADS);
-    glVertex3f(-3,0.05F,-15); glVertex3f(1,0.05F,-15);
-    glVertex3f(4,0.05F,15); glVertex3f(0,0.05F,15);
-    glEnd();
+    for (int segment=0;segment<20;++segment) {
+        const float t0=static_cast<float>(segment)/20.0F;
+        const float t1=static_cast<float>(segment+1)/20.0F;
+        const float z0=-15.0F+t0*30.0F, z1=-15.0F+t1*30.0F;
+        const float center0=-1.0F+2.0F*t0, center1=-1.0F+2.0F*t1;
+        const float ripple0=0.035F+0.025F*std::sin(elapsed*2.8F-segment*0.55F);
+        const float ripple1=0.035F+0.025F*std::sin(elapsed*2.8F-(segment+1)*0.55F);
+        glBegin(GL_QUADS);
+        glVertex3f(center0-2.0F,ripple0,z0);
+        glVertex3f(center0+2.0F,ripple0,z0);
+        glVertex3f(center1+2.0F,ripple1,z1);
+        glVertex3f(center1-2.0F,ripple1,z1);
+        glEnd();
+    }
 
     // Natural path leading from the cabin toward the water.
     color(0.38F,0.32F,0.22F);
