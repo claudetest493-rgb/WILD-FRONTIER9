@@ -77,3 +77,12 @@ No license has been selected yet. All rights to the project remain with its owne
 - `1`-`4`: switch seasons; `Esc`: quit.
 
 Health, hunger, thirst, gathered resources, and crafted campfires are shown in the window title. Hunger and thirst decrease over time; health begins to decrease if either reaches zero. This is an early gameplay-system prototype, not the final survival game.
+
+### Latest gameplay additions
+
+- The deer now wanders through the forest and flees when the player approaches.
+- Crafted campfires are placed at the player's current position and rendered in the world.
+- Resting close to a placed campfire slowly restores a small amount of health.
+- Campfire crafting still costs 3 wood and 2 stone.
+
+These systems are gameplay prototypes and still need in-game testing and balancing.
