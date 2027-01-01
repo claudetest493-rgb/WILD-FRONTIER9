@@ -1,0 +1,233 @@
+#include <SDL.h>
+#include <SDL_opengl.h>
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <string>
+
+namespace {
+constexpr int kStartWidth = 1280;
+constexpr int kStartHeight = 720;
+constexpr float kPi = 3.1415926535F;
+constexpr float kMoveSpeed = 8.0F;
+
+struct Camera {
+    float x = 0.0F;
+    float y = 2.0F;
+    float z = 15.0F;
+    float yaw = 0.0F;
+};
+
+enum class Season { Spring, Summer, Autumn, Winter };
+
+void setPerspective(float fov, float aspect, float nearClip, float farClip) {
+    const float top = nearClip * std::tan(fov * kPi / 360.0F);
+    const float right = top * aspect;
+    glFrustum(-right, right, -top, top, nearClip, farClip);
+}
+
+void color(float r, float g, float b) { glColor3f(r, g, b); }
+
+void box(float x, float y, float z, float sx, float sy, float sz) {
+    const float x0=x-sx*0.5F, x1=x+sx*0.5F;
+    const float y0=y, y1=y+sy;
+    const float z0=z-sz*0.5F, z1=z+sz*0.5F;
+    glBegin(GL_QUADS);
+    glVertex3f(x0,y0,z1); glVertex3f(x1,y0,z1); glVertex3f(x1,y1,z1); glVertex3f(x0,y1,z1);
+    glVertex3f(x1,y0,z0); glVertex3f(x0,y0,z0); glVertex3f(x0,y1,z0); glVertex3f(x1,y1,z0);
+    glVertex3f(x0,y0,z0); glVertex3f(x0,y0,z1); glVertex3f(x0,y1,z1); glVertex3f(x0,y1,z0);
+    glVertex3f(x1,y0,z1); glVertex3f(x1,y0,z0); glVertex3f(x1,y1,z0); glVertex3f(x1,y1,z1);
+    glVertex3f(x0,y1,z1); glVertex3f(x1,y1,z1); glVertex3f(x1,y1,z0); glVertex3f(x0,y1,z0);
+    glVertex3f(x0,y0,z0); glVertex3f(x1,y0,z0); glVertex3f(x1,y0,z1); glVertex3f(x0,y0,z1);
+    glEnd();
+}
+
+void coneTree(float x, float z, float scale, Season season, int kind) {
+    color(0.25F, 0.15F, 0.08F);
+    box(x, 0.0F, z, 0.34F*scale, 2.4F*scale, 0.34F*scale);
+
+    float r=0.12F, g=0.34F, b=0.16F;
+    if (season==Season::Autumn) { r=0.48F; g=0.27F; b=0.08F; }
+    if (season==Season::Winter) { r=0.22F; g=0.29F; b=0.25F; }
+    if (season==Season::Spring) { r=0.19F; g=0.39F; b=0.20F; }
+    if (kind==1) { r*=0.85F; g*=0.9F; b*=0.8F; }
+
+    for (int layer=0; layer<3; ++layer) {
+        const float base=(1.2F+0.75F*layer)*scale;
+        const float radius=(1.45F-0.30F*layer)*scale;
+        color(r+layer*0.018F,g+layer*0.025F,b+layer*0.012F);
+        glBegin(GL_TRIANGLES);
+        glVertex3f(x-radius,base,z); glVertex3f(x+radius,base,z); glVertex3f(x,base+1.9F*scale,z);
+        glVertex3f(x,base,z-radius); glVertex3f(x,base,z+radius); glVertex3f(x,base+1.9F*scale,z);
+        glEnd();
+    }
+}
+
+void mountain(float x, float z, float width, float height) {
+    color(0.30F,0.35F,0.33F);
+    glBegin(GL_TRIANGLES);
+    glVertex3f(x-width,0,z); glVertex3f(x+width,0,z); glVertex3f(x,height,z);
+    glEnd();
+    color(0.72F,0.75F,0.72F);
+    glBegin(GL_TRIANGLES);
+    glVertex3f(x-width*0.22F,height*0.73F,z+0.02F);
+    glVertex3f(x+width*0.22F,height*0.73F,z+0.02F);
+    glVertex3f(x,height,z+0.02F);
+    glEnd();
+}
+
+void cabin() {
+    // Main log cabin, porch, roof and chimney.
+    color(0.36F,0.22F,0.12F); box(13.0F,0.0F,3.0F,7.0F,3.4F,5.5F);
+    color(0.25F,0.15F,0.09F);
+    glBegin(GL_TRIANGLES);
+    glVertex3f(9.2F,3.4F,0.2F); glVertex3f(16.8F,3.4F,0.2F); glVertex3f(13.0F,5.8F,0.2F);
+    glVertex3f(9.2F,3.4F,5.8F); glVertex3f(16.8F,3.4F,5.8F); glVertex3f(13.0F,5.8F,5.8F);
+    glEnd();
+    color(0.29F,0.17F,0.09F); box(13.0F,0.0F,7.0F,8.0F,0.25F,2.0F);
+    color(0.20F,0.18F,0.15F); box(15.5F,3.4F,4.4F,0.8F,2.7F,0.8F);
+    color(0.16F,0.11F,0.08F); box(13.0F,0.0F,0.20F,1.0F,2.1F,0.12F);
+    color(0.45F,0.65F,0.72F); box(10.5F,1.7F,0.18F,1.0F,0.9F,0.10F);
+    color(0.45F,0.65F,0.72F); box(15.5F,1.7F,0.18F,1.0F,0.9F,0.10F);
+}
+
+void world(Season season) {
+    if (season==Season::Winter) color(0.68F,0.72F,0.68F);
+    else if (season==Season::Autumn) color(0.35F,0.30F,0.16F);
+    else color(0.20F,0.32F,0.17F);
+    glBegin(GL_QUADS);
+    glVertex3f(-150,0,-150); glVertex3f(150,0,-150);
+    glVertex3f(150,0,150); glVertex3f(-150,0,150);
+    glEnd();
+
+    for (int i=0;i<11;++i) mountain(-60.0F+i*12.0F,-65.0F,13.0F,18.0F+(i%4)*4.0F);
+
+    // Lake surface
+    color(0.10F,0.34F,0.45F);
+    glBegin(GL_QUADS);
+    glVertex3f(-20,0.04F,-34); glVertex3f(20,0.04F,-34);
+    glVertex3f(20,0.04F,-15); glVertex3f(-20,0.04F,-15);
+    glEnd();
+
+    // A narrow stream joining the lake.
+    color(0.13F,0.38F,0.48F);
+    glBegin(GL_QUADS);
+    glVertex3f(-3,0.05F,-15); glVertex3f(1,0.05F,-15);
+    glVertex3f(4,0.05F,15); glVertex3f(0,0.05F,15);
+    glEnd();
+
+    for (int row=0;row<9;++row) {
+        for (int col=0;col<15;++col) {
+            const float x=-42.0F+col*6.0F+(row%2)*2.0F;
+            const float z=12.0F-row*8.0F;
+            if (z<-12.0F && x>-22.0F && x<22.0F) continue;
+            coneTree(x,z,0.78F+((row+col)%3)*0.13F,season,(row+col)%2);
+        }
+    }
+    cabin();
+}
+
+const char* seasonName(Season s) {
+    switch(s) {
+        case Season::Spring: return "Spring";
+        case Season::Summer: return "Summer";
+        case Season::Autumn: return "Autumn";
+        case Season::Winter: return "Winter";
+    }
+    return "Unknown";
+}
+} // namespace
+
+int main(int, char**) {
+    if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS|SDL_INIT_TIMER)!=0) {
+        std::cerr << "SDL_Init failed: " << SDL_GetError() << '\\n';
+        return 1;
+    }
+
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,1);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE,24);
+
+    SDL_Window* window=SDL_CreateWindow(
+        "WILD FRONTIER9 - Survival Prototype",
+        SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,kStartWidth,kStartHeight,
+        SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI
+    );
+    if (!window) {
+        std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << '\\n';
+        SDL_Quit(); return 1;
+    }
+
+    SDL_GLContext context=SDL_GL_CreateContext(window);
+    if (!context) {
+        std::cerr << "SDL_GL_CreateContext failed: " << SDL_GetError() << '\\n';
+        SDL_DestroyWindow(window); SDL_Quit(); return 1;
+    }
+    SDL_GL_SetSwapInterval(1);
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+
+    Camera camera;
+    Season season=Season::Summer;
+    bool running=true;
+    Uint64 last=SDL_GetTicks64();
+
+    while (running) {
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type==SDL_QUIT) running=false;
+            if (event.type==SDL_KEYDOWN) {
+                if (event.key.keysym.sym==SDLK_ESCAPE) running=false;
+                if (event.key.keysym.sym==SDLK_1) season=Season::Spring;
+                if (event.key.keysym.sym==SDLK_2) season=Season::Summer;
+                if (event.key.keysym.sym==SDLK_3) season=Season::Autumn;
+                if (event.key.keysym.sym==SDLK_4) season=Season::Winter;
+                if (event.key.keysym.sym==SDLK_LEFT) camera.yaw-=0.08F;
+                if (event.key.keysym.sym==SDLK_RIGHT) camera.yaw+=0.08F;
+            }
+        }
+
+        const Uint64 now=SDL_GetTicks64();
+        const float dt=std::min(static_cast<float>(now-last)/1000.0F,0.05F);
+        last=now;
+        const Uint8* keys=SDL_GetKeyboardState(nullptr);
+        const float fx=std::sin(camera.yaw), fz=-std::cos(camera.yaw);
+        const float rx=std::cos(camera.yaw), rz=std::sin(camera.yaw);
+        const float step=kMoveSpeed*dt;
+        if (keys[SDL_SCANCODE_W]) { camera.x+=fx*step; camera.z+=fz*step; }
+        if (keys[SDL_SCANCODE_S]) { camera.x-=fx*step; camera.z-=fz*step; }
+        if (keys[SDL_SCANCODE_A]) { camera.x-=rx*step; camera.z-=rz*step; }
+        if (keys[SDL_SCANCODE_D]) { camera.x+=rx*step; camera.z+=rz*step; }
+
+        int width=0,height=0;
+        SDL_GL_GetDrawableSize(window,&width,&height);
+        height=std::max(height,1);
+        glViewport(0,0,width,height);
+        if (season==Season::Winter) glClearColor(0.68F,0.78F,0.86F,1.0F);
+        else if (season==Season::Autumn) glClearColor(0.72F,0.54F,0.32F,1.0F);
+        else glClearColor(0.48F,0.68F,0.82F,1.0F);
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        setPerspective(70.0F,static_cast<float>(width)/static_cast<float>(height),0.1F,240.0F);
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+        glRotatef(-camera.yaw*180.0F/kPi,0,1,0);
+        glTranslatef(-camera.x,-camera.y,-camera.z);
+        world(season);
+
+        const std::string title="WILD FRONTIER9 | "+std::string(seasonName(season))+
+            " | WASD move | Arrows turn | 1-4 seasons | ESC quit";
+        SDL_SetWindowTitle(window,title.c_str());
+        SDL_GL_SwapWindow(window);
+    }
+
+    SDL_GL_DeleteContext(context);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
+}
