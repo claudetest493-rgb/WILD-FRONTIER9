@@ -124,3 +124,9 @@ These systems are gameplay prototypes and still need in-game testing and balanci
 - The deer now has a procedural walking gait, subtle body movement and head motion.
 - The animation is driven by the in-game world clock and does not require external animation assets.
 - The existing flee-and-wander behavior remains in place.
+
+
+### Moving water
+
+- The lake is rendered as a tessellated surface with subtle animated wind ripples.
+- The stream has traveling surface ripples driven by the world clock.
