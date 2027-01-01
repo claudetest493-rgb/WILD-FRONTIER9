@@ -117,3 +117,10 @@ These systems are gameplay prototypes and still need in-game testing and balanci
 - The sky now transitions continuously through a full 24-hour in-game day.
 - The clock and day number are shown with the survival status in the window title.
 - The day/night cycle follows the saved world elapsed time.
+
+
+### Animated wildlife
+
+- The deer now has a procedural walking gait, subtle body movement and head motion.
+- The animation is driven by the in-game world clock and does not require external animation assets.
+- The existing flee-and-wander behavior remains in place.
