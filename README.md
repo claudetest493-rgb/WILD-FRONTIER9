@@ -26,7 +26,7 @@ No Unity, Unreal Engine, Godot, or other game engine is used.
 
 ## Project status
 
-Early development. The repository currently contains the initial desktop prototype scaffold. Features listed above describe the project direction; they are not all implemented yet.
+Early development. The first desktop scene prototype is now in the repository: it draws a forest, distant mountains, a lake, a stream and a wooden cabin, with basic keyboard movement and season palette switching. Wildlife, real terrain, animated water, full weather simulation, crafting, inventory, character models and Android support are still planned.
 
 ## Build (desktop prototype)
 
