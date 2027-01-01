@@ -20,6 +20,22 @@ struct Camera {
     float pitch = 0.0F;
 };
 
+struct Survival {
+    float health = 100.0F;
+    float hunger = 100.0F;
+    float thirst = 100.0F;
+    float elapsed = 0.0F;
+    int wood = 0;
+    int stone = 0;
+    int campfires = 0;
+};
+
+float distanceXZ(float ax, float az, float bx, float bz) {
+    const float dx = ax - bx;
+    const float dz = az - bz;
+    return std::sqrt(dx * dx + dz * dz);
+}
+
 enum class Season { Spring, Summer, Autumn, Winter };
 
 void setPerspective(float fov, float aspect, float nearClip, float farClip) {
@@ -196,6 +212,33 @@ void world(Season season) {
     cabin();
 }
 
+void collectNearby(const Camera& camera, Survival& survival) {
+    float nearestTree = 9999.0F;
+    for (int row=0; row<9; ++row) {
+        for (int col=0; col<15; ++col) {
+            const float x=-42.0F+col*6.0F+(row%2)*2.0F;
+            const float z=12.0F-row*8.0F;
+            if (z<-12.0F && x>-22.0F && x<22.0F) continue;
+            nearestTree=std::min(nearestTree,distanceXZ(camera.x,camera.z,x,z));
+        }
+    }
+    const float rockDistances[] = {
+        distanceXZ(camera.x,camera.z,-9.0F,4.0F),
+        distanceXZ(camera.x,camera.z,20.0F,-5.0F),
+        distanceXZ(camera.x,camera.z,-25.0F,-8.0F)
+    };
+    const float nearestRock=*std::min_element(std::begin(rockDistances),std::end(rockDistances));
+    if (nearestTree < 3.4F && nearestTree <= nearestRock) {
+        ++survival.wood;
+        std::cout << "Collected wood. Total: " << survival.wood << '\\n';
+    } else if (nearestRock < 3.8F) {
+        ++survival.stone;
+        std::cout << "Collected stone. Total: " << survival.stone << '\\n';
+    } else {
+        std::cout << "Move closer to a tree or rock to gather resources.\\n";
+    }
+}
+
 const char* seasonName(Season s) {
     switch(s) {
         case Season::Spring: return "Spring";
@@ -241,6 +284,7 @@ int main(int, char**) {
 
     Camera camera;
     Season season=Season::Summer;
+    Survival survival;
     bool running=true;
     Uint64 last=SDL_GetTicks64();
 
@@ -260,12 +304,28 @@ int main(int, char**) {
                 if (event.key.keysym.sym==SDLK_4) season=Season::Winter;
                 if (event.key.keysym.sym==SDLK_LEFT) camera.yaw-=0.08F;
                 if (event.key.keysym.sym==SDLK_RIGHT) camera.yaw+=0.08F;
+                if (event.key.keysym.sym==SDLK_e) collectNearby(camera,survival);
+                if (event.key.keysym.sym==SDLK_c) {
+                    if (survival.wood>=3 && survival.stone>=2) {
+                        survival.wood-=3;
+                        survival.stone-=2;
+                        ++survival.campfires;
+                        std::cout << "Crafted a campfire. Campfires: " << survival.campfires << '\\n';
+                    } else {
+                        std::cout << "Campfire recipe: 3 wood + 2 stone.\\n";
+                    }
+                }
             }
         }
 
         const Uint64 now=SDL_GetTicks64();
         const float dt=std::min(static_cast<float>(now-last)/1000.0F,0.05F);
         last=now;
+        survival.elapsed += dt;
+        survival.hunger = std::max(0.0F,survival.hunger-dt*0.035F);
+        survival.thirst = std::max(0.0F,survival.thirst-dt*0.055F);
+        if (survival.hunger<=0.0F || survival.thirst<=0.0F)
+            survival.health=std::max(0.0F,survival.health-dt*0.12F);
         const Uint8* keys=SDL_GetKeyboardState(nullptr);
         const float fx=std::sin(camera.yaw), fz=-std::cos(camera.yaw);
         const float rx=std::cos(camera.yaw), rz=std::sin(camera.yaw);
@@ -294,8 +354,16 @@ int main(int, char**) {
         glTranslatef(-camera.x,-camera.y,-camera.z);
         world(season);
 
+        const int dayMinutes=static_cast<int>(survival.elapsed/60.0F);
         const std::string title="WILD FRONTIER9 | "+std::string(seasonName(season))+
-            " | WASD move | Mouse look | 1-4 seasons | ESC quit";
+            " | HP "+std::to_string(static_cast<int>(survival.health))+
+            " HUN "+std::to_string(static_cast<int>(survival.hunger))+
+            " THI "+std::to_string(static_cast<int>(survival.thirst))+
+            " | Wood "+std::to_string(survival.wood)+
+            " Stone "+std::to_string(survival.stone)+
+            " Fire "+std::to_string(survival.campfires)+
+            " | Day "+std::to_string(1+dayMinutes/24)+
+            " | E gather C craft | WASD move";
         SDL_SetWindowTitle(window,title.c_str());
         SDL_GL_SwapWindow(window);
     }
