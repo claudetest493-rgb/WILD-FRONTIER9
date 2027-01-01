@@ -124,20 +124,37 @@ void fallenLog(float x, float z, float length) {
     glPopMatrix();
 }
 
-void deer(float x, float z) {
-    // Static low-poly wildlife placeholder; a rigged model and AI come later.
+void deer(float x, float z, float elapsed) {
+    // Low-poly deer with a small procedural walk cycle and head movement.
+    const float gait=std::sin(elapsed*7.5F);
+    const float bob=std::abs(std::sin(elapsed*7.5F))*0.045F;
     color(0.48F,0.29F,0.14F);
-    box(x,0.95F,z,1.65F,0.75F,0.62F);
-    box(x+0.72F,1.25F,z,0.42F,0.85F,0.42F);
-    box(x+0.92F,1.72F,z,0.62F,0.48F,0.48F);
+    box(x,0.95F+bob,z,1.65F,0.75F,0.62F);
+    box(x+0.72F,1.25F+bob,z,0.42F,0.85F,0.42F);
+    glPushMatrix();
+    glTranslatef(x+0.92F,1.72F+bob,z);
+    glRotatef(std::sin(elapsed*1.7F)*5.0F,0.0F,0.0F,1.0F);
+    color(0.48F,0.29F,0.14F);
+    box(0.0F,0.0F,0.0F,0.62F,0.48F,0.48F);
+    color(0.78F,0.68F,0.48F);
+    box(0.26F,0.04F,0.0F,0.10F,0.12F,0.12F);
+    color(0.22F,0.14F,0.08F);
+    for (int side=-1;side<=1;side+=2) {
+        box(-0.18F,0.34F,side*0.27F,0.12F,0.28F,0.10F);
+        box(-0.16F,0.57F,side*0.27F,0.08F,0.27F,0.08F);
+    }
+    glPopMatrix();
     color(0.22F,0.14F,0.08F);
     for (int leg=0;leg<4;++leg) {
         const float lx=x+(leg<2?-0.48F:0.48F);
         const float lz=z+(leg%2==0?-0.20F:0.20F);
-        box(lx,0.0F,lz,0.16F,1.05F,0.16F);
+        const float phase=(leg==0 || leg==3)?gait:-gait;
+        glPushMatrix();
+        glTranslatef(lx,0.88F+bob,lz);
+        glRotatef(phase*19.0F,1.0F,0.0F,0.0F);
+        box(0.0F,-0.88F,0.0F,0.16F,1.05F,0.16F);
+        glPopMatrix();
     }
-    color(0.78F,0.68F,0.48F);
-    box(x+1.18F,1.78F,z,0.10F,0.12F,0.12F);
 }
 
 void mountain(float x, float z, float width, float height) {
@@ -334,7 +351,7 @@ void drawWoodenWall(const WoodenWall& wall) {
     glPopMatrix();
 }
 
-void world(Season season, const Wildlife& animal, const Survival& survival) {
+void world(Season season, const Wildlife& animal, const Survival& survival, float elapsed) {
     if (season==Season::Winter) color(0.68F,0.72F,0.68F);
     else if (season==Season::Autumn) color(0.35F,0.30F,0.16F);
     else color(0.20F,0.32F,0.17F);
@@ -385,7 +402,7 @@ void world(Season season, const Wildlife& animal, const Survival& survival) {
     boulder(-25.0F,-8.0F,1.2F);
     fallenLog(-14.0F,8.0F,3.8F);
     fallenLog(23.0F,10.0F,4.5F);
-    deer(animal.x,animal.z);
+    deer(animal.x,animal.z,elapsed);
     for (const Campfire& fire : survival.fireSites) drawCampfire(fire,survival.elapsed);
     for (const WoodenWall& wall : survival.woodenWalls) drawWoodenWall(wall);
     cabin();
@@ -602,7 +619,7 @@ int main(int, char**) {
         glRotatef(camera.pitch*180.0F/kPi,1,0,0);
         glRotatef(-camera.yaw*180.0F/kPi,0,1,0);
         glTranslatef(-camera.x,-camera.y,-camera.z);
-        world(season,deerAnimal,survival);
+        world(season,deerAnimal,survival,survival.elapsed);
 
         const int dayMinutes=static_cast<int>(survival.elapsed/60.0F);
         const int gameHour=(dayMinutes%24);
