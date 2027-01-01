@@ -74,6 +74,7 @@ No license has been selected yet. All rights to the project remain with its owne
 - `F`: forage near a berry shrub to restore hunger.
 - `R`: refill water while standing at the lake.
 - `C`: craft a campfire using 3 wood and 2 stone.
+- `B`: build a wooden wall in front of you using 4 wood.
 - `1`-`4`: switch seasons; `F5`: save; `F9`: load; `Esc`: quit.
 
 Health, hunger, thirst, gathered resources, and crafted campfires are shown in the window title. Hunger and thirst decrease over time; health begins to decrease if either reaches zero. This is an early gameplay-system prototype, not the final survival game.
@@ -92,3 +93,4 @@ These systems are gameplay prototypes and still need in-game testing and balanci
 
 - Press `F5` to save the current position, season, survival stats, resources, placed campfires and deer state to `wild_frontier9.sav` in the game's working directory.
 - Press `F9` to load that save. Invalid or incomplete save files are rejected without replacing the current run.
+- Placed wooden walls are included in the save.
