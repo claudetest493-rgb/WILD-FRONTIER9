@@ -30,6 +30,7 @@ struct Survival {
     float health = 100.0F;
     float hunger = 100.0F;
     float thirst = 100.0F;
+    float stamina = 100.0F;
     float elapsed = 0.0F;
     int wood = 0;
     int stone = 0;
@@ -177,12 +178,12 @@ bool saveGame(const Camera& camera, Season season, const Survival& survival,
               const Wildlife& animal) {
     std::ofstream file("wild_frontier9.sav",std::ios::trunc);
     if (!file) return false;
-    file << "WF9_SAVE_2\n";
+    file << "WF9_SAVE_3\n";
     file << camera.x << ' ' << camera.y << ' ' << camera.z << ' '
          << camera.yaw << ' ' << camera.pitch << '\n';
     file << static_cast<int>(season) << ' ' << survival.health << ' '
          << survival.hunger << ' ' << survival.thirst << ' '
-         << survival.elapsed << ' ' << survival.wood << ' '
+         << survival.stamina << ' ' << survival.elapsed << ' ' << survival.wood << ' '
          << survival.stone << '\n';
     file << survival.fireSites.size() << '\n';
     for (const Campfire& fire : survival.fireSites)
@@ -199,7 +200,8 @@ bool loadGame(Camera& camera, Season& season, Survival& survival,
               Wildlife& animal) {
     std::ifstream file("wild_frontier9.sav");
     std::string signature;
-    if (!(file >> signature) || signature != "WF9_SAVE_2") return false;
+    if (!(file >> signature) || (signature != "WF9_SAVE_2" && signature != "WF9_SAVE_3")) return false;
+    const bool legacySave = signature == "WF9_SAVE_2";
 
     Camera loadedCamera;
     Survival loadedSurvival;
@@ -209,9 +211,11 @@ bool loadGame(Camera& camera, Season& season, Survival& survival,
     if (!(file >> loadedCamera.x >> loadedCamera.y >> loadedCamera.z
           >> loadedCamera.yaw >> loadedCamera.pitch
           >> seasonValue >> loadedSurvival.health >> loadedSurvival.hunger
-          >> loadedSurvival.thirst >> loadedSurvival.elapsed
-          >> loadedSurvival.wood >> loadedSurvival.stone >> fireCount))
+          >> loadedSurvival.thirst))
         return false;
+    if (!legacySave && !(file >> loadedSurvival.stamina)) return false;
+    if (!(file >> loadedSurvival.elapsed >> loadedSurvival.wood
+          >> loadedSurvival.stone >> fireCount)) return false;
     if (seasonValue < 0 || seasonValue > 3 || fireCount > 500) return false;
     if (!std::isfinite(loadedCamera.x) || !std::isfinite(loadedCamera.y) ||
         !std::isfinite(loadedCamera.z) || !std::isfinite(loadedCamera.yaw) ||
@@ -219,11 +223,13 @@ bool loadGame(Camera& camera, Season& season, Survival& survival,
         !std::isfinite(loadedSurvival.health) ||
         !std::isfinite(loadedSurvival.hunger) ||
         !std::isfinite(loadedSurvival.thirst) ||
+        !std::isfinite(loadedSurvival.stamina) ||
         !std::isfinite(loadedSurvival.elapsed))
         return false;
     if (loadedSurvival.health < 0.0F || loadedSurvival.health > 100.0F ||
         loadedSurvival.hunger < 0.0F || loadedSurvival.hunger > 100.0F ||
         loadedSurvival.thirst < 0.0F || loadedSurvival.thirst > 100.0F ||
+        loadedSurvival.stamina < 0.0F || loadedSurvival.stamina > 100.0F ||
         loadedSurvival.wood < 0 || loadedSurvival.stone < 0)
         return false;
 
@@ -547,7 +553,15 @@ int main(int, char**) {
         const Uint8* keys=SDL_GetKeyboardState(nullptr);
         const float fx=std::sin(camera.yaw), fz=-std::cos(camera.yaw);
         const float rx=std::cos(camera.yaw), rz=std::sin(camera.yaw);
-        const float step=kMoveSpeed*dt;
+        const bool moving = keys[SDL_SCANCODE_W] || keys[SDL_SCANCODE_A] ||
+                            keys[SDL_SCANCODE_S] || keys[SDL_SCANCODE_D];
+        const bool sprinting = moving &&
+            (keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT]) &&
+            survival.stamina > 0.0F;
+        const float speed = sprinting ? kMoveSpeed * 1.65F : kMoveSpeed;
+        if (sprinting) survival.stamina = std::max(0.0F, survival.stamina - dt * 22.0F);
+        else survival.stamina = std::min(100.0F, survival.stamina + dt * 14.0F);
+        const float step=speed*dt;
         if (keys[SDL_SCANCODE_W]) { camera.x+=fx*step; camera.z+=fz*step; }
         if (keys[SDL_SCANCODE_S]) { camera.x-=fx*step; camera.z-=fz*step; }
         if (keys[SDL_SCANCODE_A]) { camera.x-=rx*step; camera.z-=rz*step; }
@@ -577,11 +591,12 @@ int main(int, char**) {
             " | HP "+std::to_string(static_cast<int>(survival.health))+
             " HUN "+std::to_string(static_cast<int>(survival.hunger))+
             " THI "+std::to_string(static_cast<int>(survival.thirst))+
+            " STA "+std::to_string(static_cast<int>(survival.stamina))+
             " | Wood "+std::to_string(survival.wood)+
             " Stone "+std::to_string(survival.stone)+
             " Fire "+std::to_string(survival.campfires)+
             " | Day "+std::to_string(1+dayMinutes/24)+
-            " | E gather C craft | B build wall (4 wood) | F5 save F9 load | WASD move";
+            " | E gather C craft | B build wall (4 wood) | Shift sprint | F5 save F9 load | WASD move";
         SDL_SetWindowTitle(window,title.c_str());
         SDL_GL_SwapWindow(window);
     }
