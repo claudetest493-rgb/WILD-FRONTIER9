@@ -110,3 +110,10 @@ These systems are gameplay prototypes and still need in-game testing and balanci
 - Press **G** to eat one stored portion and restore hunger.
 - The berry count appears in the game window title and is saved with the game.
 - Save format version 4 stores berries and remains compatible with version 2 and version 3 saves.
+
+
+### Day and night
+
+- The sky now transitions continuously through a full 24-hour in-game day.
+- The clock and day number are shown with the survival status in the window title.
+- The day/night cycle follows the saved world elapsed time.
