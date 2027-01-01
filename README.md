@@ -1,2 +1,67 @@
-# WILD-FRONTIER9
-A realistic 3D open-world survival game built from scratch in C++20 and OpenGL, featuring forests, mountains, lakes, wildlife, dynamic seasons, crafting, building, and survival systems. Designed for PC and Android.
+# WILD-FRONTIER9 🌲
+
+**WILD-FRONTIER9** is an in-development 3D open-world survival game built in C++20 with SDL2 and OpenGL — without a commercial game engine.
+
+The intended world is a living wilderness of mixed forests, mountain valleys, lakes, rivers and waterfalls, with wildlife, changing seasons, crafting, and expandable wooden shelters.
+
+## Current direction
+
+- First-person exploration in a forest-and-mountain world.
+- A forest ranger survivor character with practical outdoor clothing and a backpack.
+- Mixed woodland: trees, shrubs, grass, rocks, roots and fallen logs.
+- Lakes, rivers and waterfalls.
+- Four seasons: spring, summer, autumn and winter.
+- Wildlife and survival systems.
+- A medium-sized wooden cabin with a porch and chimney, designed to be expandable.
+- PC and Android are target platforms.
+
+## Technology
+
+- **C++20** — game code.
+- **SDL2** — window, input and application layer.
+- **OpenGL** — rendering.
+- **CMake** — build configuration.
+
+No Unity, Unreal Engine, Godot, or other game engine is used.
+
+## Project status
+
+Early development. The repository currently contains the initial desktop prototype scaffold. Features listed above describe the project direction; they are not all implemented yet.
+
+## Build (desktop prototype)
+
+Requirements:
+- A C++20 compiler.
+- CMake 3.20 or newer.
+- SDL2 development files.
+- OpenGL development files.
+
+Configure and build:
+
+```sh
+cmake -S . -B build
+cmake --build build --config Release
+```
+
+Run the generated `wild_frontier` executable from the build output directory.
+
+### Controls
+
+- **W / A / S / D** — move around the prototype scene.
+- **Escape** — quit.
+
+## Platforms
+
+- Windows / Linux desktop: initial CMake prototype target.
+- Android: planned port using SDL2 and OpenGL ES; not yet configured or tested.
+
+## Development principles
+
+- Build the game systems directly in C++.
+- Keep rendering, input and gameplay code organized and portable.
+- Prefer optimized, scalable assets and rendering techniques suitable for mobile hardware.
+- Do not claim a platform build is ready until it has been compiled and tested.
+
+## License
+
+No license has been selected yet. All rights to the project remain with its owner unless a license is added.
