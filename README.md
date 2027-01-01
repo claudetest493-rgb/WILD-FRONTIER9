@@ -130,3 +130,14 @@ These systems are gameplay prototypes and still need in-game testing and balanci
 
 - The lake is rendered as a tessellated surface with subtle animated wind ripples.
 - The stream has traveling surface ripples driven by the world clock.
+
+
+## Desktop release packages
+
+- The Windows CI job now packages `wild_frontier.exe` together with the SDL2 runtime DLL.
+- After a successful Windows build, download the **WILD-FRONTIER9-Windows-x64** artifact from the repository's Actions run.
+- The package is a CI artifact, not a published installer. It is only available after the Windows job completes successfully.
+
+## Android APK status
+
+Android packaging is not enabled yet. The current renderer uses legacy desktop OpenGL immediate-mode calls (`glBegin/glEnd`, fixed-function matrices and lighting assumptions), which are not available in Android OpenGL ES 2.0. A real Android build requires porting the renderer to an OpenGL ES 2.0 shader/vertex-buffer pipeline and adding SDL2 Android activity/build configuration. An APK will only be published after that port compiles and is tested on Android.
