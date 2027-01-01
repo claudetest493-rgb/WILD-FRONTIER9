@@ -35,6 +35,7 @@ struct Survival {
     int wood = 0;
     int stone = 0;
     int campfires = 0;
+    int berries = 0;
     std::vector<Campfire> fireSites;
     std::vector<WoodenWall> woodenWalls;
 };
@@ -178,12 +179,13 @@ bool saveGame(const Camera& camera, Season season, const Survival& survival,
               const Wildlife& animal) {
     std::ofstream file("wild_frontier9.sav",std::ios::trunc);
     if (!file) return false;
-    file << "WF9_SAVE_3\n";
+    file << "WF9_SAVE_4\n";
     file << camera.x << ' ' << camera.y << ' ' << camera.z << ' '
          << camera.yaw << ' ' << camera.pitch << '\n';
     file << static_cast<int>(season) << ' ' << survival.health << ' '
          << survival.hunger << ' ' << survival.thirst << ' '
-         << survival.stamina << ' ' << survival.elapsed << ' ' << survival.wood << ' '
+         << survival.stamina << ' ' << survival.berries << ' '
+         << survival.elapsed << ' ' << survival.wood << ' '
          << survival.stone << '\n';
     file << survival.fireSites.size() << '\n';
     for (const Campfire& fire : survival.fireSites)
@@ -200,8 +202,9 @@ bool loadGame(Camera& camera, Season& season, Survival& survival,
               Wildlife& animal) {
     std::ifstream file("wild_frontier9.sav");
     std::string signature;
-    if (!(file >> signature) || (signature != "WF9_SAVE_2" && signature != "WF9_SAVE_3")) return false;
+    if (!(file >> signature) || (signature != "WF9_SAVE_2" && signature != "WF9_SAVE_3" && signature != "WF9_SAVE_4")) return false;
     const bool legacySave = signature == "WF9_SAVE_2";
+    const bool hasBerries = signature == "WF9_SAVE_4";
 
     Camera loadedCamera;
     Survival loadedSurvival;
@@ -214,6 +217,7 @@ bool loadGame(Camera& camera, Season& season, Survival& survival,
           >> loadedSurvival.thirst))
         return false;
     if (!legacySave && !(file >> loadedSurvival.stamina)) return false;
+    if (hasBerries && !(file >> loadedSurvival.berries)) return false;
     if (!(file >> loadedSurvival.elapsed >> loadedSurvival.wood
           >> loadedSurvival.stone >> fireCount)) return false;
     if (seasonValue < 0 || seasonValue > 3 || fireCount > 500) return false;
@@ -230,7 +234,8 @@ bool loadGame(Camera& camera, Season& season, Survival& survival,
         loadedSurvival.hunger < 0.0F || loadedSurvival.hunger > 100.0F ||
         loadedSurvival.thirst < 0.0F || loadedSurvival.thirst > 100.0F ||
         loadedSurvival.stamina < 0.0F || loadedSurvival.stamina > 100.0F ||
-        loadedSurvival.wood < 0 || loadedSurvival.stone < 0)
+        loadedSurvival.wood < 0 || loadedSurvival.stone < 0 ||
+        loadedSurvival.berries < 0 || loadedSurvival.berries > 999)
         return false;
 
     loadedSurvival.fireSites.reserve(fireCount);
@@ -517,10 +522,19 @@ int main(int, char**) {
                         if (distanceXZ(camera.x,camera.z,x,z)<4.0F) nearFood=true;
                     }
                     if (nearFood) {
-                        survival.hunger=std::min(100.0F,survival.hunger+25.0F);
-                        std::cout << "Foraged forest berries.\n";
+                        survival.berries=std::min(999,survival.berries+1);
+                        std::cout << "Collected one berry portion. Use G to eat it.\n";
                     } else {
                         std::cout << "Search near a berry shrub to forage.\n";
+                    }
+                }
+                if (event.key.keysym.sym==SDLK_g) {
+                    if (survival.berries > 0) {
+                        --survival.berries;
+                        survival.hunger=std::min(100.0F,survival.hunger+25.0F);
+                        std::cout << "Ate forest berries. Hunger restored.\n";
+                    } else {
+                        std::cout << "No berries in your inventory. Search shrubs with F.\n";
                     }
                 }
                 if (event.key.keysym.sym==SDLK_c) {
@@ -594,9 +608,10 @@ int main(int, char**) {
             " STA "+std::to_string(static_cast<int>(survival.stamina))+
             " | Wood "+std::to_string(survival.wood)+
             " Stone "+std::to_string(survival.stone)+
+            " Berries "+std::to_string(survival.berries)+
             " Fire "+std::to_string(survival.campfires)+
             " | Day "+std::to_string(1+dayMinutes/24)+
-            " | E gather C craft | B build wall (4 wood) | Shift sprint | F5 save F9 load | WASD move";
+            " | E gather F forage G eat | C craft | B build wall | Shift sprint | F5 save F9 load | WASD move";
         SDL_SetWindowTitle(window,title.c_str());
         SDL_GL_SwapWindow(window);
     }
