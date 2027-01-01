@@ -5,6 +5,7 @@
 #include <cmath>
 #include <iostream>
 #include <string>
+#include <vector>
 
 namespace {
 constexpr int kStartWidth = 1280;
@@ -20,6 +21,8 @@ struct Camera {
     float pitch = 0.0F;
 };
 
+struct Campfire { float x; float z; float age = 0.0F; };
+
 struct Survival {
     float health = 100.0F;
     float hunger = 100.0F;
@@ -28,6 +31,7 @@ struct Survival {
     int wood = 0;
     int stone = 0;
     int campfires = 0;
+    std::vector<Campfire> fireSites;
 };
 
 float distanceXZ(float ax, float az, float bx, float bz) {
@@ -185,7 +189,32 @@ void updateWildlife(Wildlife& animal, const Camera& player, float dt) {
     animal.z = std::clamp(animal.z, -48.0F, 30.0F);
 }
 
-void world(Season season, const Wildlife& animal) {
+void drawCampfire(const Campfire& fire, float elapsed) {
+    color(0.22F,0.20F,0.18F);
+    for (int i=0;i<6;++i) {
+        const float a=static_cast<float>(i)*kPi/3.0F;
+        glPushMatrix();
+        glTranslatef(fire.x,0.0F,fire.z);
+        glRotatef(a*180.0F/kPi,0.0F,1.0F,0.0F);
+        box(0.0F,0.12F,0.0F,1.15F,0.22F,0.22F);
+        glPopMatrix();
+    }
+    const float flicker=0.12F*std::sin(elapsed*8.0F);
+    color(0.95F,0.31F,0.04F);
+    glBegin(GL_TRIANGLES);
+    glVertex3f(fire.x-0.34F,0.22F,fire.z);
+    glVertex3f(fire.x+0.34F,0.22F,fire.z);
+    glVertex3f(fire.x,1.25F+flicker,fire.z);
+    glEnd();
+    color(1.0F,0.72F,0.12F);
+    glBegin(GL_TRIANGLES);
+    glVertex3f(fire.x-0.17F,0.24F,fire.z+0.02F);
+    glVertex3f(fire.x+0.17F,0.24F,fire.z+0.02F);
+    glVertex3f(fire.x,0.86F+flicker*0.6F,fire.z+0.02F);
+    glEnd();
+}
+
+void world(Season season, const Wildlife& animal, const Survival& survival) {
     if (season==Season::Winter) color(0.68F,0.72F,0.68F);
     else if (season==Season::Autumn) color(0.35F,0.30F,0.16F);
     else color(0.20F,0.32F,0.17F);
@@ -237,6 +266,7 @@ void world(Season season, const Wildlife& animal) {
     fallenLog(-14.0F,8.0F,3.8F);
     fallenLog(23.0F,10.0F,4.5F);
     deer(animal.x,animal.z);
+    for (const Campfire& fire : survival.fireSites) drawCampfire(fire,survival.elapsed);
     cabin();
 }
 
@@ -361,6 +391,7 @@ int main(int, char**) {
                         survival.wood-=3;
                         survival.stone-=2;
                         ++survival.campfires;
+                        survival.fireSites.push_back({camera.x,camera.z,0.0F});
                         std::cout << "Crafted a campfire. Campfires: " << survival.campfires << '\\n';
                     } else {
                         std::cout << "Campfire recipe: 3 wood + 2 stone.\\n";
@@ -378,6 +409,10 @@ int main(int, char**) {
         survival.thirst = std::max(0.0F,survival.thirst-dt*0.055F);
         if (survival.hunger<=0.0F || survival.thirst<=0.0F)
             survival.health=std::max(0.0F,survival.health-dt*0.12F);
+        for (const Campfire& fire : survival.fireSites) {
+            if (distanceXZ(camera.x,camera.z,fire.x,fire.z)<4.0F)
+                survival.health=std::min(100.0F,survival.health+dt*0.025F);
+        }
         const Uint8* keys=SDL_GetKeyboardState(nullptr);
         const float fx=std::sin(camera.yaw), fz=-std::cos(camera.yaw);
         const float rx=std::cos(camera.yaw), rz=std::sin(camera.yaw);
@@ -404,7 +439,7 @@ int main(int, char**) {
         glRotatef(camera.pitch*180.0F/kPi,1,0,0);
         glRotatef(-camera.yaw*180.0F/kPi,0,1,0);
         glTranslatef(-camera.x,-camera.y,-camera.z);
-        world(season,deerAnimal);
+        world(season,deerAnimal,survival);
 
         const int dayMinutes=static_cast<int>(survival.elapsed/60.0F);
         const std::string title="WILD FRONTIER9 | "+std::string(seasonName(season))+
