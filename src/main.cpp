@@ -157,7 +157,35 @@ void cabin() {
     color(0.45F,0.65F,0.72F); box(15.5F,1.7F,0.18F,1.0F,0.9F,0.10F);
 }
 
-void world(Season season) {
+struct Wildlife {
+    float x = -11.0F;
+    float z = -3.0F;
+    float direction = 0.0F;
+    float timer = 0.0F;
+};
+
+void updateWildlife(Wildlife& animal, const Camera& player, float dt) {
+    animal.timer -= dt;
+    const float dx = animal.x - player.x;
+    const float dz = animal.z - player.z;
+    const float distance = std::sqrt(dx*dx + dz*dz);
+    if (distance < 10.0F) {
+        animal.direction = std::atan2(dx, dz);
+        animal.timer = 1.0F;
+    } else if (animal.timer <= 0.0F) {
+        animal.direction += std::sin(animal.x*0.31F + animal.z*0.17F)*0.8F;
+        animal.timer = 2.0F + std::fmod(std::abs(animal.x*0.7F + animal.z), 3.0F);
+    }
+    if (distance < 18.0F) {
+        const float speed = distance < 10.0F ? 5.0F : 1.0F;
+        animal.x += std::sin(animal.direction)*speed*dt;
+        animal.z += std::cos(animal.direction)*speed*dt;
+    }
+    animal.x = std::clamp(animal.x, -48.0F, 48.0F);
+    animal.z = std::clamp(animal.z, -48.0F, 30.0F);
+}
+
+void world(Season season, const Wildlife& animal) {
     if (season==Season::Winter) color(0.68F,0.72F,0.68F);
     else if (season==Season::Autumn) color(0.35F,0.30F,0.16F);
     else color(0.20F,0.32F,0.17F);
@@ -208,7 +236,7 @@ void world(Season season) {
     boulder(-25.0F,-8.0F,1.2F);
     fallenLog(-14.0F,8.0F,3.8F);
     fallenLog(23.0F,10.0F,4.5F);
-    deer(-11.0F,-3.0F);
+    deer(animal.x,animal.z);
     cabin();
 }
 
@@ -343,7 +371,7 @@ int main(int, char**) {
         const Uint64 now=SDL_GetTicks64();
         const float dt=std::min(static_cast<float>(now-last)/1000.0F,0.05F);
         last=now;
-        survival.elapsed += dt;
+        survival.elapsed += dt;\n        updateWildlife(deerAnimal,camera,dt);
         survival.hunger = std::max(0.0F,survival.hunger-dt*0.035F);
         survival.thirst = std::max(0.0F,survival.thirst-dt*0.055F);
         if (survival.hunger<=0.0F || survival.thirst<=0.0F)
@@ -374,7 +402,7 @@ int main(int, char**) {
         glRotatef(camera.pitch*180.0F/kPi,1,0,0);
         glRotatef(-camera.yaw*180.0F/kPi,0,1,0);
         glTranslatef(-camera.x,-camera.y,-camera.z);
-        world(season);
+        world(season,deerAnimal);
 
         const int dayMinutes=static_cast<int>(survival.elapsed/60.0F);
         const std::string title="WILD FRONTIER9 | "+std::string(seasonName(season))+
