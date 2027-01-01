@@ -17,6 +17,7 @@ struct Camera {
     float y = 2.0F;
     float z = 15.0F;
     float yaw = 0.0F;
+    float pitch = 0.0F;
 };
 
 enum class Season { Spring, Summer, Autumn, Winter };
@@ -62,6 +63,54 @@ void coneTree(float x, float z, float scale, Season season, int kind) {
         glVertex3f(x,base,z-radius); glVertex3f(x,base,z+radius); glVertex3f(x,base+1.9F*scale,z);
         glEnd();
     }
+}
+
+void shrub(float x, float z, float scale, Season season) {
+    const float r = season==Season::Autumn ? 0.42F : 0.10F;
+    const float g = season==Season::Autumn ? 0.25F : 0.29F;
+    color(r,g,0.12F);
+    for (int i=0;i<3;++i) {
+        const float dx=(i-1)*0.42F*scale;
+        glBegin(GL_TRIANGLES);
+        glVertex3f(x+dx-0.38F*scale,0.0F,z);
+        glVertex3f(x+dx+0.38F*scale,0.0F,z);
+        glVertex3f(x+dx,0.95F*scale,z);
+        glEnd();
+    }
+}
+
+void boulder(float x, float z, float scale) {
+    color(0.34F,0.36F,0.33F);
+    glPushMatrix();
+    glTranslatef(x,0.0F,z);
+    glScalef(scale,scale*0.72F,scale*0.9F);
+    box(0.0F,0.0F,0.0F,1.5F,1.0F,1.2F);
+    glPopMatrix();
+}
+
+void fallenLog(float x, float z, float length) {
+    color(0.29F,0.17F,0.09F);
+    glPushMatrix();
+    glTranslatef(x,0.28F,z);
+    glRotatef(18.0F,0.0F,1.0F,0.0F);
+    box(0.0F,0.0F,0.0F,length,0.48F,0.52F);
+    glPopMatrix();
+}
+
+void deer(float x, float z) {
+    // Static low-poly wildlife placeholder; a rigged model and AI come later.
+    color(0.48F,0.29F,0.14F);
+    box(x,0.95F,z,1.65F,0.75F,0.62F);
+    box(x+0.72F,1.25F,z,0.42F,0.85F,0.42F);
+    box(x+0.92F,1.72F,z,0.62F,0.48F,0.48F);
+    color(0.22F,0.14F,0.08F);
+    for (int leg=0;leg<4;++leg) {
+        const float lx=x+(leg<2?-0.48F:0.48F);
+        const float lz=z+(leg%2==0?-0.20F:0.20F);
+        box(lx,0.0F,lz,0.16F,1.05F,0.16F);
+    }
+    color(0.78F,0.68F,0.48F);
+    box(x+1.18F,1.78F,z,0.10F,0.12F,0.12F);
 }
 
 void mountain(float x, float z, float width, float height) {
@@ -117,6 +166,13 @@ void world(Season season) {
     glVertex3f(4,0.05F,15); glVertex3f(0,0.05F,15);
     glEnd();
 
+    // Natural path leading from the cabin toward the water.
+    color(0.38F,0.32F,0.22F);
+    glBegin(GL_QUADS);
+    glVertex3f(7.0F,0.025F,12.0F); glVertex3f(10.0F,0.025F,12.0F);
+    glVertex3f(3.0F,0.025F,-15.0F); glVertex3f(-1.0F,0.025F,-15.0F);
+    glEnd();
+
     for (int row=0;row<9;++row) {
         for (int col=0;col<15;++col) {
             const float x=-42.0F+col*6.0F+(row%2)*2.0F;
@@ -125,6 +181,18 @@ void world(Season season) {
             coneTree(x,z,0.78F+((row+col)%3)*0.13F,season,(row+col)%2);
         }
     }
+    // Ground detail: shrubs, stones and fallen timber.
+    for (int i=0;i<18;++i) {
+        const float x=-28.0F+(i%9)*7.0F;
+        const float z=18.0F-(i/9)*13.0F;
+        shrub(x,z,0.8F+(i%3)*0.15F,season);
+    }
+    boulder(-9.0F,4.0F,1.8F);
+    boulder(20.0F,-5.0F,1.4F);
+    boulder(-25.0F,-8.0F,1.2F);
+    fallenLog(-14.0F,8.0F,3.8F);
+    fallenLog(23.0F,10.0F,4.5F);
+    deer(-11.0F,-3.0F);
     cabin();
 }
 
@@ -166,6 +234,7 @@ int main(int, char**) {
         SDL_DestroyWindow(window); SDL_Quit(); return 1;
     }
     SDL_GL_SetSwapInterval(1);
+    SDL_SetRelativeMouseMode(SDL_TRUE);
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
@@ -179,6 +248,10 @@ int main(int, char**) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type==SDL_QUIT) running=false;
+            if (event.type==SDL_MOUSEMOTION) {
+                camera.yaw += static_cast<float>(event.motion.xrel)*0.0025F;
+                camera.pitch = std::clamp(camera.pitch-static_cast<float>(event.motion.yrel)*0.0025F,-0.85F,0.85F);
+            }
             if (event.type==SDL_KEYDOWN) {
                 if (event.key.keysym.sym==SDLK_ESCAPE) running=false;
                 if (event.key.keysym.sym==SDLK_1) season=Season::Spring;
@@ -216,12 +289,13 @@ int main(int, char**) {
         setPerspective(70.0F,static_cast<float>(width)/static_cast<float>(height),0.1F,240.0F);
         glMatrixMode(GL_MODELVIEW);
         glLoadIdentity();
+        glRotatef(camera.pitch*180.0F/kPi,1,0,0);
         glRotatef(-camera.yaw*180.0F/kPi,0,1,0);
         glTranslatef(-camera.x,-camera.y,-camera.z);
         world(season);
 
         const std::string title="WILD FRONTIER9 | "+std::string(seasonName(season))+
-            " | WASD move | Arrows turn | 1-4 seasons | ESC quit";
+            " | WASD move | Mouse look | 1-4 seasons | ESC quit";
         SDL_SetWindowTitle(window,title.c_str());
         SDL_GL_SwapWindow(window);
     }
