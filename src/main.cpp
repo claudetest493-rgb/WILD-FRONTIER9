@@ -585,9 +585,13 @@ int main(int, char**) {
         SDL_GL_GetDrawableSize(window,&width,&height);
         height=std::max(height,1);
         glViewport(0,0,width,height);
-        if (season==Season::Winter) glClearColor(0.68F,0.78F,0.86F,1.0F);
-        else if (season==Season::Autumn) glClearColor(0.72F,0.54F,0.32F,1.0F);
-        else glClearColor(0.48F,0.68F,0.82F,1.0F);
+        const float dayPhase=std::fmod(survival.elapsed,1440.0F)/1440.0F;
+        const float daylight=std::clamp(0.14F+0.86F*
+            (0.5F+0.5F*std::cos((dayPhase-0.5F)*2.0F*kPi)),0.12F,1.0F);
+        float skyR=0.48F,skyG=0.68F,skyB=0.82F;
+        if (season==Season::Winter) { skyR=0.62F; skyG=0.73F; skyB=0.84F; }
+        else if (season==Season::Autumn) { skyR=0.72F; skyG=0.54F; skyB=0.32F; }
+        glClearColor(skyR*daylight,skyG*daylight,skyB*daylight,1.0F);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
 
         glMatrixMode(GL_PROJECTION);
@@ -601,6 +605,10 @@ int main(int, char**) {
         world(season,deerAnimal,survival);
 
         const int dayMinutes=static_cast<int>(survival.elapsed/60.0F);
+        const int gameHour=(dayMinutes%24);
+        const int gameMinute=static_cast<int>(survival.elapsed)%60;
+        const std::string clock=(gameHour<10?"0":"")+std::to_string(gameHour)+":"+
+            (gameMinute<10?"0":"")+std::to_string(gameMinute);
         const std::string title="WILD FRONTIER9 | "+std::string(seasonName(season))+
             " | HP "+std::to_string(static_cast<int>(survival.health))+
             " HUN "+std::to_string(static_cast<int>(survival.hunger))+
@@ -610,7 +618,7 @@ int main(int, char**) {
             " Stone "+std::to_string(survival.stone)+
             " Berries "+std::to_string(survival.berries)+
             " Fire "+std::to_string(survival.campfires)+
-            " | Day "+std::to_string(1+dayMinutes/24)+
+            " | Day "+std::to_string(1+dayMinutes/24)+" "+clock+
             " | E gather F forage G eat | C craft | B build wall | Shift sprint | F5 save F9 load | WASD move";
         SDL_SetWindowTitle(window,title.c_str());
         SDL_GL_SwapWindow(window);
